@@ -13,9 +13,23 @@ import shutil
 import sys
 
 
+def check_gate(path: str) -> None:
+    """Fail loudly if the picture ever drifts outside the gate:
+    a whole PNG, 1024x1024, at most 1 MiB."""
+    size = os.path.getsize(path)
+    assert 0 < size <= 1_048_576, f"entry.png is {size} bytes, gate is 1 MiB"
+    with open(path, "rb") as fh:
+        header = fh.read(24)
+    assert header[:8] == b"\x89PNG\r\n\x1a\n", "entry.png is not a PNG"
+    width = int.from_bytes(header[16:20], "big")
+    height = int.from_bytes(header[20:24], "big")
+    assert (width, height) == (1024, 1024), f"entry.png is {width}x{height}"
+
+
 def main() -> int:
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
+    check_gate(src)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if out_dir:
         target = os.path.join(out_dir, "entry.png")
